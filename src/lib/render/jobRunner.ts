@@ -1,0 +1,43 @@
+import type Database from 'better-sqlite3';
+import { getRenderJob, updateRenderJobStatus } from '../db/renderJobs';
+import type { RenderJob } from '../db/types';
+
+export type RenderFn = (job: RenderJob) => Promise<string>;
+
+export function createJobRunner(db: Database.Database, renderFn: RenderFn): { enqueue(jobId: number): void } {
+  const queue: number[] = [];
+  let processing = false;
+
+  async function processQueue(): Promise<void> {
+    if (processing) {
+      return;
+    }
+    processing = true;
+
+    while (queue.length > 0) {
+      const jobId = queue[0];
+      const job = getRenderJob(db, jobId);
+      if (job) {
+        try {
+          const outputFilePath = await renderFn(job);
+          updateRenderJobStatus(db, jobId, 'done', { outputFilePath });
+        } catch (error) {
+          updateRenderJobStatus(db, jobId, 'failed', {
+            failureReason: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+      queue.shift();
+    }
+
+    processing = false;
+  }
+
+  return {
+    enqueue(jobId: number) {
+      updateRenderJobStatus(db, jobId, 'rendering');
+      queue.push(jobId);
+      void processQueue();
+    },
+  };
+}

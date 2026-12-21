@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@remotion/bundler": "^4.0.551",
     "@remotion/cli": "^4.0.551",
     "@remotion/renderer": "^4.0.551",
     "better-sqlite3": "^13.2.0",

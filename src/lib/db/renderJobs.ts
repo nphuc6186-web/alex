@@ -41,3 +41,10 @@ export function getRenderJob(db: Database.Database, id: number): RenderJob | und
   const row = db.prepare('SELECT * FROM render_jobs WHERE id = ?').get(id) as RenderJobRow | undefined;
   return row ? rowToRenderJob(row) : undefined;
 }
+
+export function getLatestRenderJobByProject(db: Database.Database, projectId: number): RenderJob | undefined {
+  const row = db
+    .prepare('SELECT * FROM render_jobs WHERE projectId = ? ORDER BY id DESC LIMIT 1')
+    .get(projectId) as RenderJobRow | undefined;
+  return row ? rowToRenderJob(row) : undefined;
+}

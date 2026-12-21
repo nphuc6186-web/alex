@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type Database from 'better-sqlite3';
 import { createDb } from './createDb';
 import { insertProject } from './projects';
-import { insertRenderJob, updateRenderJobStatus, getRenderJob } from './renderJobs';
+import { insertRenderJob, updateRenderJobStatus, getRenderJob, getLatestRenderJobByProject } from './renderJobs';
 
 describe('render jobs CRUD', () => {
   let db: Database.Database;
@@ -34,5 +34,16 @@ describe('render jobs CRUD', () => {
     const fetched = getRenderJob(db, job.id);
     expect(fetched?.status).toBe('done');
     expect(fetched?.outputFilePath).toBe('y');
+  });
+
+  it('getLatestRenderJobByProject returns undefined when the project has no job', () => {
+    expect(getLatestRenderJobByProject(db, projectId)).toBeUndefined();
+  });
+
+  it('getLatestRenderJobByProject returns the most recently inserted job', () => {
+    insertRenderJob(db, projectId, 'long_form');
+    const second = insertRenderJob(db, projectId, 'long_form');
+
+    expect(getLatestRenderJobByProject(db, projectId)?.id).toBe(second.id);
   });
 });

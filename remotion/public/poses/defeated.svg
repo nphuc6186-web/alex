@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080">
+  <g transform="translate(100 650) rotate(90 540 300)">
+  <circle cx="540" cy="300" r="70" fill="none" stroke="#2b2b2b" stroke-width="14" />
+  <line x1="540" y1="370" x2="540" y2="650" stroke="#2b2b2b" stroke-width="14" stroke-linecap="round" />
+  <line x1="540" y1="420" x2="420" y2="440" stroke="#2b2b2b" stroke-width="14" stroke-linecap="round" />
+  <line x1="540" y1="420" x2="660" y2="440" stroke="#2b2b2b" stroke-width="14" stroke-linecap="round" />
+  <line x1="540" y1="650" x2="420" y2="700" stroke="#2b2b2b" stroke-width="14" stroke-linecap="round" />
+  <line x1="540" y1="650" x2="660" y2="700" stroke="#2b2b2b" stroke-width="14" stroke-linecap="round" />
+  </g>
+</svg>

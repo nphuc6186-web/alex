@@ -1,17 +1,25 @@
 export type ProjectStatus = 'draft' | 'script_review' | 'voice_review' | 'rendering' | 'done';
-export type SceneTag = 'hook' | 'body' | 'climax' | 'twist' | 'outro';
-export type PoseTag =
-  | 'idle'
-  | 'pointing'
-  | 'shocked'
-  | 'flying'
-  | 'fighting'
-  | 'praying'
-  | 'walking'
-  | 'celebrating'
-  | 'defeated'
-  | 'powerful_glow';
-export type BackgroundTag = 'mountain' | 'temple' | 'battlefield' | 'sky' | 'underworld';
+
+export const SCENE_TAGS = ['hook', 'body', 'climax', 'twist', 'outro'] as const;
+export type SceneTag = (typeof SCENE_TAGS)[number];
+
+export const POSE_TAGS = [
+  'idle',
+  'pointing',
+  'shocked',
+  'flying',
+  'fighting',
+  'praying',
+  'walking',
+  'celebrating',
+  'defeated',
+  'powerful_glow',
+] as const;
+export type PoseTag = (typeof POSE_TAGS)[number];
+
+export const BACKGROUND_TAGS = ['mountain', 'temple', 'battlefield', 'sky', 'underworld'] as const;
+export type BackgroundTag = (typeof BACKGROUND_TAGS)[number];
+
 export type RenderJobType = 'long_form' | 'short';
 export type RenderJobStatus = 'queued' | 'rendering' | 'done' | 'failed';
 

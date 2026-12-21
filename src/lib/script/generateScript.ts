@@ -1,29 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import type { BackgroundTag, PoseTag, SceneTag } from '../db/types';
-
-const POSE_TAGS = [
-  'idle',
-  'pointing',
-  'shocked',
-  'flying',
-  'fighting',
-  'praying',
-  'walking',
-  'celebrating',
-  'defeated',
-  'powerful_glow',
-] as const satisfies readonly PoseTag[];
-
-const BACKGROUND_TAGS = [
-  'mountain',
-  'temple',
-  'battlefield',
-  'sky',
-  'underworld',
-] as const satisfies readonly BackgroundTag[];
-
-const SCENE_TAGS = ['hook', 'body', 'climax', 'twist', 'outro'] as const satisfies readonly SceneTag[];
+import { BACKGROUND_TAGS, POSE_TAGS, SCENE_TAGS, type BackgroundTag, type PoseTag, type SceneTag } from '../db/types';
 
 const generatedSceneSchema = z.object({
   order: z.number(),

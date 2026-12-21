@@ -55,7 +55,7 @@ export function insertScenes(db: Database.Database, projectId: number, scenes: N
   });
 }
 
-function getScene(db: Database.Database, id: number): Scene | undefined {
+export function getScene(db: Database.Database, id: number): Scene | undefined {
   const row = db.prepare('SELECT * FROM scenes WHERE id = ?').get(id) as SceneRow | undefined;
   return row ? rowToScene(row) : undefined;
 }

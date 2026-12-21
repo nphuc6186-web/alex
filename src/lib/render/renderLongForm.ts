@@ -7,12 +7,12 @@ import { getScenesByProject } from '../db/scenes';
 import type { RenderJob } from '../db/types';
 
 export async function renderLongForm(job: RenderJob): Promise<string> {
-  const scenes = getScenesByProject(db, job.projectId).map((scene) => ({
-    ...scene,
-    audioFilePath: scene.audioFilePath ? path.resolve(scene.audioFilePath) : null,
-  }));
+  const scenes = getScenesByProject(db, job.projectId);
 
-  const serveUrl = await bundle({ entryPoint: path.resolve('src/remotion/Root.tsx') });
+  const serveUrl = await bundle({
+    entryPoint: path.resolve('src/remotion/Root.tsx'),
+    publicDir: path.resolve('remotion/public'),
+  });
 
   const composition = await selectComposition({
     serveUrl,

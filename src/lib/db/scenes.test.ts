@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type Database from 'better-sqlite3';
 import { createDb } from './createDb';
 import { insertProject } from './projects';
-import { insertScenes, getScenesByProject, updateScene } from './scenes';
+import { insertScenes, getScenesByProject, getScene, updateScene } from './scenes';
 
 describe('scenes CRUD', () => {
   let db: Database.Database;
@@ -58,5 +58,21 @@ describe('scenes CRUD', () => {
     const [fetched] = getScenesByProject(db, projectId);
     expect(fetched.wordTimestamps).toEqual(timestamps);
     expect(typeof fetched.wordTimestamps).not.toBe('string');
+  });
+
+  it('getScene returns a single scene by id, or undefined when missing', () => {
+    const [scene] = insertScenes(db, projectId, [
+      {
+        order: 0,
+        narrationText: 'Hook line.',
+        poseTag: 'idle',
+        backgroundTag: 'mountain',
+        sceneTag: 'hook',
+        estimatedDurationSec: 5,
+      },
+    ]);
+
+    expect(getScene(db, scene.id)?.id).toBe(scene.id);
+    expect(getScene(db, scene.id + 999)).toBeUndefined();
   });
 });

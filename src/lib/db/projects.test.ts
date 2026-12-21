@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type Database from 'better-sqlite3';
 import { createDb } from './createDb';
-import { insertProject, getProject, updateProjectStatus } from './projects';
+import { insertProject, getProject, updateProjectStatus, listProjects } from './projects';
 
 describe('projects CRUD', () => {
   let db: Database.Database;
@@ -29,5 +29,14 @@ describe('projects CRUD', () => {
     updateProjectStatus(db, inserted.id, 'script_review');
     const fetched = getProject(db, inserted.id);
     expect(fetched?.status).toBe('script_review');
+  });
+
+  it('listProjects returns every project, most recently created first', () => {
+    const first = insertProject(db, { title: 'Ra', mythologicalFigure: 'Ra' });
+    const second = insertProject(db, { title: 'Zeus', mythologicalFigure: 'Zeus' });
+
+    const projects = listProjects(db);
+
+    expect(projects.map((p) => p.id)).toEqual([second.id, first.id]);
   });
 });

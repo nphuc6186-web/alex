@@ -22,3 +22,7 @@ export function getProject(db: Database.Database, id: number): Project | undefin
 export function updateProjectStatus(db: Database.Database, id: number, status: ProjectStatus): void {
   db.prepare('UPDATE projects SET status = ? WHERE id = ?').run(status, id);
 }
+
+export function listProjects(db: Database.Database): Project[] {
+  return db.prepare('SELECT * FROM projects ORDER BY id DESC').all() as Project[];
+}

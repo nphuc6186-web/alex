@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import { getRenderJob, updateRenderJobStatus } from '../db/renderJobs';
+import { updateProjectStatus } from '../db/projects';
 import type { RenderJob } from '../db/types';
 
 export type RenderFn = (job: RenderJob) => Promise<string>;
@@ -21,6 +22,7 @@ export function createJobRunner(db: Database.Database, renderFn: RenderFn): { en
         try {
           const outputFilePath = await renderFn(job);
           updateRenderJobStatus(db, jobId, 'done', { outputFilePath });
+          updateProjectStatus(db, job.projectId, 'done');
         } catch (error) {
           updateRenderJobStatus(db, jobId, 'failed', {
             failureReason: error instanceof Error ? error.message : String(error),

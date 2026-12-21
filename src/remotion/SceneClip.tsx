@@ -20,7 +20,10 @@ export function SceneClip({ scene }: SceneClipProps) {
   const chunks = buildCaptionChunks(scene.wordTimestamps ?? []);
   const captionText = captionTextAt(chunks, frame / fps);
 
-  const audioSrc = scene.audioFilePath ? `file://${scene.audioFilePath}` : undefined;
+  const appBaseUrl = process.env.APP_BASE_URL ?? 'http://localhost:3000';
+  const audioSrc = scene.audioFilePath
+    ? `${appBaseUrl}/api/projects/${scene.projectId}/scenes/${scene.id}/audio`
+    : undefined;
 
   return (
     <AbsoluteFill>

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type Database from 'better-sqlite3';
 import { createDb } from '../db/createDb';
-import { insertProject } from '../db/projects';
+import { getProject, insertProject } from '../db/projects';
 import { insertRenderJob, getRenderJob } from '../db/renderJobs';
 import type { RenderJob } from '../db/types';
 import { createJobRunner, type RenderFn } from './jobRunner';
@@ -40,6 +40,18 @@ describe('createJobRunner', () => {
     expect(getRenderJob(db, job1.id)?.status).toBe('done');
     expect(getRenderJob(db, job1.id)?.outputFilePath).toBe(`output-${job1.id}.mp4`);
     expect(getRenderJob(db, job2.id)?.status).toBe('done');
+  });
+
+  it('marks the project done once its render job succeeds', async () => {
+    const renderFn: RenderFn = async (job: RenderJob) => `output-${job.id}.mp4`;
+    const job = insertRenderJob(db, projectId, 'long_form');
+
+    const runner = createJobRunner(db, renderFn);
+    runner.enqueue(job.id);
+
+    await wait(20);
+
+    expect(getProject(db, projectId)?.status).toBe('done');
   });
 
   it('marks a failing job failed with a reason and keeps processing the queue', async () => {

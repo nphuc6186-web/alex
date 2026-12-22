@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type Database from 'better-sqlite3';
 import { createDb } from './createDb';
 import { insertProject } from './projects';
-import { insertRenderJob, updateRenderJobStatus, getRenderJob, getLatestRenderJobByProject } from './renderJobs';
+import {
+  insertRenderJob,
+  updateRenderJobStatus,
+  getRenderJob,
+  getLatestRenderJobByProject,
+  getRenderJobsByStatuses,
+} from './renderJobs';
 
 describe('render jobs CRUD', () => {
   let db: Database.Database;
@@ -45,5 +51,17 @@ describe('render jobs CRUD', () => {
     const second = insertRenderJob(db, projectId, 'long_form');
 
     expect(getLatestRenderJobByProject(db, projectId)?.id).toBe(second.id);
+  });
+
+  it('getRenderJobsByStatuses returns only jobs matching the given statuses', () => {
+    const queued = insertRenderJob(db, projectId, 'long_form');
+    const rendering = insertRenderJob(db, projectId, 'long_form');
+    updateRenderJobStatus(db, rendering.id, 'rendering');
+    const done = insertRenderJob(db, projectId, 'long_form');
+    updateRenderJobStatus(db, done.id, 'done', { outputFilePath: 'x' });
+
+    const result = getRenderJobsByStatuses(db, ['queued', 'rendering']);
+
+    expect(result.map((j) => j.id).sort()).toEqual([queued.id, rendering.id].sort());
   });
 });

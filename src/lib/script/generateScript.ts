@@ -76,7 +76,7 @@ export async function generateScript(
 ): Promise<GeneratedScript> {
   const response = (await client.messages.create({
     model: 'claude-sonnet-5-5',
-    max_tokens: 4096,
+    max_tokens: 16000,
     tools: [SUBMIT_SCRIPT_TOOL],
     tool_choice: { type: 'tool', name: 'submit_script' },
     messages: [
@@ -85,7 +85,11 @@ export async function generateScript(
         content: `Write a 10-14 minute "What if you were born as ${mythologicalFigure}" YouTube video script for a Western audience, based on this idea: ${ideaText}. Break it into scenes, each tagged with a pose, background, and scene type.`,
       },
     ],
-  })) as { content?: Array<{ type: string; name?: string; input?: unknown }> };
+  })) as { stop_reason?: string; content?: Array<{ type: string; name?: string; input?: unknown }> };
+
+  if (response.stop_reason === 'max_tokens') {
+    throw new ScriptGenerationError('Claude response was cut off by max_tokens before the script finished');
+  }
 
   const toolUseBlock = response.content?.find(
     (block) => block.type === 'tool_use' && block.name === 'submit_script'

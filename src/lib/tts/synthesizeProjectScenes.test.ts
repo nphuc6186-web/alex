@@ -57,6 +57,48 @@ describe('synthesizeProjectScenes', () => {
     expect(fs.existsSync(sceneOne!.audioFilePath!)).toBe(true);
   });
 
+  it('records the real audio duration from the last word timestamp, not the estimate', async () => {
+    insertScenes(db, projectId, [
+      { order: 0, narrationText: 'Scene one.', poseTag: 'idle', backgroundTag: 'mountain', sceneTag: 'hook', estimatedDurationSec: 5 },
+    ]);
+
+    const provider: TtsProvider = {
+      synthesize: async (text) => ({
+        audioBuffer: Buffer.from(text),
+        wordTimestamps: [
+          { text: 'Scene', startSec: 0, endSec: 0.4 },
+          { text: 'one.', startSec: 0.4, endSec: 1.2 },
+        ],
+      }),
+    };
+
+    await synthesizeProjectScenes(db, provider, projectId, projectDir);
+
+    const [scene] = getScenesByProject(db, projectId);
+    expect(scene.audioDurationSec).toBe(1.2);
+  });
+
+  it('treats a provider that never resolves as a per-scene failure after the timeout, without blocking other scenes', async () => {
+    insertScenes(db, projectId, [
+      { order: 0, narrationText: 'Scene one.', poseTag: 'idle', backgroundTag: 'mountain', sceneTag: 'hook', estimatedDurationSec: 5 },
+      { order: 1, narrationText: 'Scene two.', poseTag: 'pointing', backgroundTag: 'temple', sceneTag: 'body', estimatedDurationSec: 5 },
+    ]);
+
+    const provider: TtsProvider = {
+      synthesize: (text) =>
+        text === 'Scene one.'
+          ? new Promise(() => {})
+          : Promise.resolve({ audioBuffer: Buffer.from(text), wordTimestamps: [] }),
+    };
+
+    const outcomes = await synthesizeProjectScenes(db, provider, projectId, projectDir, 50);
+
+    const sceneOneOutcome = outcomes.find((o) => o.sceneId === getScenesByProject(db, projectId)[0].id);
+    expect(sceneOneOutcome?.ok).toBe(false);
+    expect(sceneOneOutcome?.failureReason).toMatch(/timed out/i);
+    expect(outcomes.filter((o) => o.ok)).toHaveLength(1);
+  });
+
   it('rejects empty narration text before calling the provider', async () => {
     insertScenes(db, projectId, [
       { order: 0, narrationText: '   ', poseTag: 'idle', backgroundTag: 'mountain', sceneTag: 'hook', estimatedDurationSec: 5 },

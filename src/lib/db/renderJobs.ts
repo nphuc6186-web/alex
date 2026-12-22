@@ -48,3 +48,11 @@ export function getLatestRenderJobByProject(db: Database.Database, projectId: nu
     .get(projectId) as RenderJobRow | undefined;
   return row ? rowToRenderJob(row) : undefined;
 }
+
+export function getRenderJobsByStatuses(db: Database.Database, statuses: RenderJobStatus[]): RenderJob[] {
+  const placeholders = statuses.map(() => '?').join(', ');
+  const rows = db
+    .prepare(`SELECT * FROM render_jobs WHERE status IN (${placeholders})`)
+    .all(...statuses) as RenderJobRow[];
+  return rows.map(rowToRenderJob);
+}

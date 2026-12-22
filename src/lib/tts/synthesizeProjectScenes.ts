@@ -10,11 +10,32 @@ export interface SceneSynthesisOutcome {
   failureReason?: string;
 }
 
+const DEFAULT_SYNTHESIS_TIMEOUT_MS = 60_000;
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`TTS synthesis timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+}
+
 export async function synthesizeProjectScenes(
   db: Database.Database,
   provider: TtsProvider,
   projectId: number,
-  projectDir: string
+  projectDir: string,
+  timeoutMs: number = DEFAULT_SYNTHESIS_TIMEOUT_MS
 ): Promise<SceneSynthesisOutcome[]> {
   const scenes = getScenesByProject(db, projectId);
   const outcomes: SceneSynthesisOutcome[] = [];
@@ -26,14 +47,19 @@ export async function synthesizeProjectScenes(
     }
 
     try {
-      const { audioBuffer, wordTimestamps } = await provider.synthesize(scene.narrationText);
+      const { audioBuffer, wordTimestamps } = await withTimeout(
+        provider.synthesize(scene.narrationText),
+        timeoutMs
+      );
 
       const scenesDir = path.join(projectDir, 'scenes');
       fs.mkdirSync(scenesDir, { recursive: true });
       const audioFilePath = path.join(scenesDir, `${scene.id}.mp3`);
       fs.writeFileSync(audioFilePath, audioBuffer);
 
-      updateScene(db, scene.id, { audioFilePath, wordTimestamps });
+      const audioDurationSec =
+        wordTimestamps.length > 0 ? wordTimestamps[wordTimestamps.length - 1].endSec : null;
+      updateScene(db, scene.id, { audioFilePath, audioDurationSec, wordTimestamps });
       outcomes.push({ sceneId: scene.id, ok: true });
     } catch (error) {
       outcomes.push({

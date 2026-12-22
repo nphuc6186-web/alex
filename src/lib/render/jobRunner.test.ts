@@ -4,7 +4,7 @@ import { createDb } from '../db/createDb';
 import { getProject, insertProject } from '../db/projects';
 import { insertRenderJob, getRenderJob } from '../db/renderJobs';
 import type { RenderJob } from '../db/types';
-import { createJobRunner, type RenderFn } from './jobRunner';
+import { createJobRunner, recoverInterruptedJobs, type RenderFn } from './jobRunner';
 
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -52,6 +52,35 @@ describe('createJobRunner', () => {
     await wait(20);
 
     expect(getProject(db, projectId)?.status).toBe('done');
+  });
+
+  it('moves the project back to voice_review when its render job fails', async () => {
+    const renderFn: RenderFn = async () => {
+      throw new Error('ffmpeg crashed');
+    };
+    const job = insertRenderJob(db, projectId, 'long_form');
+
+    const runner = createJobRunner(db, renderFn);
+    runner.enqueue(job.id);
+
+    await wait(20);
+
+    expect(getProject(db, projectId)?.status).toBe('voice_review');
+  });
+
+  it('recoverInterruptedJobs fails stale queued/rendering jobs and reverts their project to voice_review', () => {
+    const queuedJob = insertRenderJob(db, projectId, 'long_form');
+    db.prepare("UPDATE render_jobs SET status = 'rendering' WHERE id = ?").run(queuedJob.id);
+    const doneJob = insertRenderJob(db, projectId, 'long_form');
+    db.prepare("UPDATE render_jobs SET status = 'done' WHERE id = ?").run(doneJob.id);
+
+    recoverInterruptedJobs(db);
+
+    const recovered = getRenderJob(db, queuedJob.id);
+    expect(recovered?.status).toBe('failed');
+    expect(recovered?.failureReason).toMatch(/interrupted/i);
+    expect(getProject(db, projectId)?.status).toBe('voice_review');
+    expect(getRenderJob(db, doneJob.id)?.status).toBe('done');
   });
 
   it('marks a failing job failed with a reason and keeps processing the queue', async () => {

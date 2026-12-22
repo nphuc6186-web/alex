@@ -30,6 +30,8 @@ export function NewProjectForm() {
 
       const body = await response.json();
       router.push(`/projects/${body.project.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'failed to create project');
     } finally {
       setSubmitting(false);
     }

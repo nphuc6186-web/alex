@@ -47,6 +47,7 @@ export interface Scene {
   sceneTag: SceneTag;
   estimatedDurationSec: number;
   audioFilePath: string | null;
+  audioDurationSec: number | null;
   wordTimestamps: WordTimestamp[] | null;
   approved: boolean;
 }

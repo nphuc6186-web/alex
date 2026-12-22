@@ -23,6 +23,7 @@ export function createDb(path: string): Database.Database {
       sceneTag TEXT NOT NULL,
       estimatedDurationSec REAL NOT NULL,
       audioFilePath TEXT,
+      audioDurationSec REAL,
       wordTimestamps TEXT,
       approved INTEGER NOT NULL DEFAULT 0
     );

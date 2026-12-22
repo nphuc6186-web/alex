@@ -81,4 +81,13 @@ describe('generateScript', () => {
 
     await expect(generateScript('idea', 'Odin', client)).rejects.toThrow(ScriptGenerationError);
   });
+
+  it('throws ScriptGenerationError when the response was cut off by max_tokens', async () => {
+    const client = fakeClient({
+      stop_reason: 'max_tokens',
+      content: [{ type: 'tool_use', name: 'submit_script', input: { title: 'x', scenes: [] } }],
+    });
+
+    await expect(generateScript('idea', 'Odin', client)).rejects.toThrow(/max_tokens/i);
+  });
 });

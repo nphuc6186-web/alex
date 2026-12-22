@@ -14,4 +14,12 @@ describe('duration', () => {
   it('FPS is 30', () => {
     expect(FPS).toBe(30);
   });
+
+  it('sceneDurationInFrames prefers the real audioDurationSec over the estimate', () => {
+    expect(sceneDurationInFrames({ estimatedDurationSec: 5, audioDurationSec: 8 })).toBe(240);
+  });
+
+  it('sceneDurationInFrames falls back to the estimate when audioDurationSec is null', () => {
+    expect(sceneDurationInFrames({ estimatedDurationSec: 5, audioDurationSec: null })).toBe(150);
+  });
 });

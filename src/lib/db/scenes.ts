@@ -1,11 +1,21 @@
 import type Database from 'better-sqlite3';
 import type { Scene } from './types';
 
-type NewScene = Omit<Scene, 'id' | 'projectId' | 'audioFilePath' | 'wordTimestamps' | 'approved'>;
+type NewScene = Omit<
+  Scene,
+  'id' | 'projectId' | 'audioFilePath' | 'audioDurationSec' | 'wordTimestamps' | 'approved'
+>;
 type ScenePatch = Partial<
   Pick<
     Scene,
-    'narrationText' | 'poseTag' | 'backgroundTag' | 'sceneTag' | 'approved' | 'audioFilePath' | 'wordTimestamps'
+    | 'narrationText'
+    | 'poseTag'
+    | 'backgroundTag'
+    | 'sceneTag'
+    | 'approved'
+    | 'audioFilePath'
+    | 'audioDurationSec'
+    | 'wordTimestamps'
   >
 >;
 
@@ -19,6 +29,7 @@ interface SceneRow {
   sceneTag: Scene['sceneTag'];
   estimatedDurationSec: number;
   audioFilePath: string | null;
+  audioDurationSec: number | null;
   wordTimestamps: string | null;
   approved: number;
 }

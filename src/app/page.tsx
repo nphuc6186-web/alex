@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { listProjects } from '@/lib/db/projects';
 import { NewProjectForm } from './NewProjectForm';
 
+export const dynamic = 'force-dynamic';
+
 export default function HomePage() {
   const projects = listProjects(db);
 

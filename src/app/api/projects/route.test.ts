@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDb } from '@/lib/db/createDb';
-import type { GeneratedScript } from '@/lib/script/generateScript';
+import { ScriptGenerationError, type GeneratedScript } from '@/lib/script/generateScript';
 
-vi.mock('@/lib/script/generateScript', () => ({
-  generateScript: vi.fn(),
-}));
+vi.mock('@/lib/script/generateScript', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/script/generateScript')>('@/lib/script/generateScript');
+  return { ...actual, generateScript: vi.fn() };
+});
 vi.mock('@/lib/db', () => ({
   db: createDb(':memory:'),
 }));
@@ -65,5 +66,20 @@ describe('POST /api/projects', () => {
     expect(body.project.status).toBe('script_review');
     expect(body.scenes).toHaveLength(2);
     expect(body.scenes.every((scene: { projectId: number }) => scene.projectId === body.project.id)).toBe(true);
+  });
+
+  it('returns a clear error when script generation fails, and saves nothing', async () => {
+    vi.mocked(generateScript).mockRejectedValue(new ScriptGenerationError('Claude response failed validation'));
+
+    const request = new Request('http://localhost/api/projects', {
+      method: 'POST',
+      body: JSON.stringify({ ideaText: 'Odin losing his eye for wisdom', mythologicalFigure: 'Odin' }),
+    });
+
+    const response = await POST(request);
+    const body = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(body.error).toMatch(/claude response failed validation/i);
   });
 });

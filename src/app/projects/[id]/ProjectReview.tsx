@@ -19,7 +19,11 @@ async function patchScene(projectId: number, sceneId: number, patch: Partial<Sce
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(patch),
   });
-  return response.json();
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.error ?? 'failed to update scene');
+  }
+  return body;
 }
 
 export function ProjectReview({ project, initialScenes, initialRenderJob }: ProjectReviewProps) {
@@ -27,6 +31,7 @@ export function ProjectReview({ project, initialScenes, initialRenderJob }: Proj
   const [scenes, setScenes] = useState(initialScenes);
   const [renderJob, setRenderJob] = useState(initialRenderJob);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     if (project.status !== 'rendering') {
@@ -46,30 +51,56 @@ export function ProjectReview({ project, initialScenes, initialRenderJob }: Proj
   }, [project.status, project.id, router]);
 
   async function updateSceneField(sceneId: number, patch: Partial<Scene>) {
-    const updated = await patchScene(project.id, sceneId, patch);
-    setScenes((prev) => prev.map((scene) => (scene.id === sceneId ? updated : scene)));
+    try {
+      const updated = await patchScene(project.id, sceneId, patch);
+      setError(null);
+      setScenes((prev) => prev.map((scene) => (scene.id === sceneId ? updated : scene)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'failed to update scene');
+    }
   }
 
   async function approveScript() {
     setError(null);
-    const response = await fetch(`/api/projects/${project.id}/approve-script`, { method: 'POST' });
-    const body = await response.json();
-    if (response.status === 207) {
-      setError(`Some scenes failed TTS: ${JSON.stringify(body.outcomes)}`);
-      return;
+    setPending(true);
+    try {
+      const response = await fetch(`/api/projects/${project.id}/approve-script`, { method: 'POST' });
+      const body = await response.json();
+      if (response.status === 207) {
+        const failed = (body.outcomes as { sceneId: number; ok: boolean; failureReason?: string }[]).filter(
+          (o) => !o.ok
+        );
+        setError(
+          `${failed.length} scene(s) failed narration: ${failed
+            .map((o) => `scene ${o.sceneId} (${o.failureReason})`)
+            .join('; ')}`
+        );
+        return;
+      }
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'failed to approve script');
+    } finally {
+      setPending(false);
     }
-    router.refresh();
   }
 
   async function approveVoice() {
     setError(null);
-    const response = await fetch(`/api/projects/${project.id}/approve-voice`, { method: 'POST' });
-    if (!response.ok) {
-      const body = await response.json();
-      setError(body.error ?? 'failed to approve voice');
-      return;
+    setPending(true);
+    try {
+      const response = await fetch(`/api/projects/${project.id}/approve-voice`, { method: 'POST' });
+      if (!response.ok) {
+        const body = await response.json();
+        setError(body.error ?? 'failed to approve voice');
+        return;
+      }
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'failed to approve voice');
+    } finally {
+      setPending(false);
     }
-    router.refresh();
   }
 
   const totalSeconds = compositionDurationInFrames(scenes) / FPS;
@@ -88,7 +119,9 @@ export function ProjectReview({ project, initialScenes, initialRenderJob }: Proj
           {scenes.map((scene) => (
             <SceneEditor key={scene.id} scene={scene} onChange={(patch) => updateSceneField(scene.id, patch)} />
           ))}
-          <button onClick={approveScript}>Approve script</button>
+          <button onClick={approveScript} disabled={pending}>
+            {pending ? 'Generating narration...' : 'Approve script'}
+          </button>
         </section>
       )}
 
@@ -108,7 +141,9 @@ export function ProjectReview({ project, initialScenes, initialRenderJob }: Proj
               </label>
             </div>
           ))}
-          <button onClick={approveVoice}>Approve &amp; render</button>
+          <button onClick={approveVoice} disabled={pending}>
+            {pending ? 'Starting render...' : 'Approve & render'}
+          </button>
         </section>
       )}
 
